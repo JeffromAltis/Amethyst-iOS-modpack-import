@@ -146,6 +146,15 @@ static void AMApplyPixelFilter(UIView *view) {
 void AmethystSDL3ApplyResolutionScale(void) {
     UIView *view = gSDLView;
     if (view == nil || view.bounds.size.width <= 0 || view.bounds.size.height <= 0) return;
+    // SDL reports pixels with the scale of its own hidden window's screen. If that window is on the iPad (2x)
+    // while the game is shown on a 1x monitor, the game asks for twice the layer's size and rebuilds its
+    // swapchain every frame. Keep the hidden window on the screen the game is on.
+    UIWindowScene *scene = view.window.windowScene ?: UIWindow.mainWindow.windowScene;
+    if (gSDLWindow != nil && gSDLWindow != view.window && scene != nil && gSDLWindow.windowScene != scene) {
+        NSLog(@"[SDL3 EMBED] hidden SDL window moved from scale %.2f to %.2f",
+              gSDLWindow.windowScene.screen.nativeScale, scene.screen.nativeScale);
+        gSDLWindow.windowScene = scene;
+    }
     CGFloat base = view.window.screen.scale;
     if (base <= 0) base = UIScreen.mainScreen.scale;
     CGFloat scale = base * (resolutionScale > 0 ? resolutionScale : 1.0);

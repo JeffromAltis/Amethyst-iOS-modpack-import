@@ -67,6 +67,16 @@ static GameSurfaceView* pojavWindow;
 
 @end
 
+// iPadOS reports a wheel notch as an accelerated value (0.02 slow, 20 fast) and then 0 about 200 ms later.
+// One report is one notch, so send a whole step whatever its size. Reports closer together than a hand-turned
+// wheel gives (50 ms and up on an MX Master 3S) are a trackpad or free-spinning wheel: those keep their size, up to one step.
+static float AMScrollSteps(float value, CFTimeInterval *last) {
+    if (value == 0) return 0;
+    CFTimeInterval now = CACurrentMediaTime(), gap = now - *last;
+    *last = now;
+    return gap < 0.03 ? MAX(-1.0f, MIN(1.0f, value)) : (value > 0 ? 1.0f : -1.0f);
+}
+
 @implementation SurfaceViewController
 
 - (instancetype)initWithMetadata:(NSDictionary *)metadata {
@@ -380,6 +390,7 @@ static GameSurfaceView* pojavWindow;
         [self applyExternalDisplaySettings];
     }
     [self updateSavedResolution];
+    if (self.isOnExternalDisplay) [self updateExternalCursor];
     // Update performance HUD visibility
     if (@available(iOS 16, tvOS 16, *)) {
         if ([self.surfaceView.layer isKindOfClass:CAMetalLayer.class]) {
@@ -416,8 +427,8 @@ static GameSurfaceView* pojavWindow;
         [self.tickDisplayLink addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
     }
     if (@available(iOS 15.0, tvOS 15.0, *)) {
-        NSInteger screenMax = screen.maximumFramesPerSecond > 0 ? screen.maximumFramesPerSecond : 60;
-        float maxRate = MIN(getPrefBool(@"video.max_framerate") ? 120 : 60, screenMax);
+        NSInteger screenMax = AMScreenRefreshRate(screen);
+        float maxRate = getPrefBool(@"video.max_framerate") ? screenMax : MIN(60, screenMax);
         self.tickDisplayLink.preferredFrameRateRange = CAFrameRateRangeMake(MIN(30, maxRate), maxRate, maxRate);
     }
 }
@@ -429,7 +440,7 @@ static GameSurfaceView* pojavWindow;
     // Use the scale of the screen the game is actually on. This used to take the external display's
     // scale whenever one was connected, even with the game still on the iPad.
     self.screenScale = screen.scale > 0 ? screen.scale : UIScreen.mainScreen.scale;
-    gameRefreshRate = (int)screen.maximumFramesPerSecond;
+    gameRefreshRate = (int)AMScreenRefreshRate(screen);
 
     if (self.surfaceView.superview != nil) {
         self.surfaceView.frame = self.surfaceView.superview.frame;
@@ -484,8 +495,9 @@ static GameSurfaceView* pojavWindow;
     if (isGrabbing == JNI_TRUE) {
         CGFloat screenScale = self.surfaceView.layer.contentsScale;
         CallbackBridge_nativeSendCursorPos(ACTION_DOWN, lastVirtualMousePoint.x * screenScale, lastVirtualMousePoint.y * screenScale);
-        virtualMouseFrame.origin.x = self.view.frame.size.width / 2;
-        virtualMouseFrame.origin.y = self.view.frame.size.height / 2;
+        CGSize area = self.isOnExternalDisplay ? self.surfaceView.bounds.size : self.view.frame.size;
+        virtualMouseFrame.origin.x = area.width / 2;
+        virtualMouseFrame.origin.y = area.height / 2;
         self.mousePointerView.frame = virtualMouseFrame;
     }
     self.scrollPanGesture.enabled = !isGrabbing;
@@ -770,6 +782,9 @@ static GameSurfaceView* pojavWindow;
 }
 
 - (BOOL)prefersPointerLocked {
+    // On the external display the cursor follows the (hidden) iPad pointer in menus; with the pointer locked
+    // there it stayed frozen. Only lock it while the game has captured the mouse.
+    if (self.isOnExternalDisplay) return GCMouse.mice.count > 0 && isGrabbing;
     return GCMouse.mice.count > 0 && (isGrabbing || virtualMouseEnabled);
 }
 
@@ -834,11 +849,19 @@ void AmethystReclaimKeyboard(void) {
         };
     }
 
+    // SDL3 listens on the scroll pad itself, so SDL games got every notch a second time, in the other direction
+    mouse.mouseInput.scroll.valueChangedHandler = nil;
     mouse.mouseInput.scroll.xAxis.valueChangedHandler = ^(GCControllerAxisInput * _Nonnull axis, float value) {
+        static CFTimeInterval last;
+        value = AMScrollSteps(value, &last);
+        if (value == 0) return;
         // Workaround MC-121772 (macOS/iOS feature)
         CallbackBridge_nativeSendScroll(value, value);
     };
     mouse.mouseInput.scroll.yAxis.valueChangedHandler = ^(GCControllerAxisInput * _Nonnull axis, float value) {
+        static CFTimeInterval last;
+        value = AMScrollSteps(value, &last);
+        if (value == 0) return;
         // Workaround MC-121772 (macOS/iOS feature)
         CallbackBridge_nativeSendScroll(-value, -value);
     };
@@ -892,18 +915,28 @@ void AmethystReclaimKeyboard(void) {
     }
 }
 
+// The launcher's cursor goes exactly where the hardware pointer is
+- (void)moveVirtualMouseToPointer:(CGPoint)point {
+    // Stretched to the external display's size when the game is there
+    if (self.isOnExternalDisplay && self.view.bounds.size.width > 0 && self.view.bounds.size.height > 0) {
+        point.x *= self.surfaceView.bounds.size.width / self.view.bounds.size.width;
+        point.y *= self.surfaceView.bounds.size.height / self.view.bounds.size.height;
+    }
+    virtualMouseFrame.origin.x = clamp(point.x, 0, self.surfaceView.frame.size.width);
+    virtualMouseFrame.origin.y = clamp(point.y, 0, self.surfaceView.frame.size.height);
+    lastVirtualMousePoint = point;
+    self.mousePointerView.frame = virtualMouseFrame;
+    CGFloat scale = self.screenScale * resolutionScale;
+    CallbackBridge_nativeSendCursorPos(ACTION_MOVE, virtualMouseFrame.origin.x * scale, virtualMouseFrame.origin.y * scale);
+}
+
 - (void)surfaceOnHover:(UIGestureRecognizer *)sender {
     if (isGrabbing) return;
     
     CGPoint point = [sender locationInView:self.rootView];
     if (virtualMouseEnabled && sender.state != UIGestureRecognizerStateEnded && sender.state != UIGestureRecognizerStateCancelled) {
-        // The hardware pointer is visible (not locked), so the game cursor follows it exactly
-        virtualMouseFrame.origin.x = clamp(point.x, 0, self.surfaceView.frame.size.width);
-        virtualMouseFrame.origin.y = clamp(point.y, 0, self.surfaceView.frame.size.height);
-        lastVirtualMousePoint = point;
-        self.mousePointerView.frame = virtualMouseFrame;
-        CGFloat scale = self.screenScale * resolutionScale;
-        CallbackBridge_nativeSendCursorPos(ACTION_MOVE, virtualMouseFrame.origin.x * scale, virtualMouseFrame.origin.y * scale);
+        // The hardware pointer is not locked, so the game cursor follows it exactly
+        [self moveVirtualMouseToPointer:point];
         return;
     }
     // NSLog(@"Mouse move!!");
@@ -1177,6 +1210,9 @@ int touchesMovedCount;
             if (!isGrabbing && !virtualMouseEnabled) {
                 CGPoint point = [touch locationInView:self.rootView];
                 [self sendTouchPoint:point withEvent:ACTION_MOVE];
+            } else if (!isGrabbing && self.isOnExternalDisplay) {
+                // Dragging (a button is held): hover events stop, so follow the pointer here
+                [self moveVirtualMouseToPointer:[touch locationInView:self.rootView]];
             }
             continue; // handle this in a different place
         }

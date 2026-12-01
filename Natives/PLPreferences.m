@@ -25,7 +25,8 @@
             @"fullscreen_airplay": @YES,
             @"resolution_external": @(100),
             @"external_mode": @"auto",
-            @"external_overscan": @"scale",
+            @"external_refresh": @"auto",
+            @"external_overscan_mode": @"none",
             @"silence_other_audio": @NO,
             @"silence_with_switch": @NO,
             @"allow_microphone": @NO

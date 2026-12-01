@@ -257,15 +257,25 @@
               @"pickProvider": ^NSArray *(){ return AMExternalDisplayModeChoices(); },
               @"valueTitle": ^NSString *(NSString *key) { return AMExternalDisplayModeTitle(key); }
             },
-            @{@"key": @"external_overscan",
+            @{@"key": @"external_refresh",
+              @"hasDetail": @YES,
+              @"icon": @"speedometer",
+              @"type": self.typePickField,
+              @"enableCondition": ^BOOL(){
+                  return AMExternalScreen() != nil;
+              },
+              @"pickProvider": ^NSArray *(){ return AMExternalRefreshChoices(); },
+              @"valueTitle": ^NSString *(NSString *key) { return AMExternalRefreshTitle(key); }
+            },
+            @{@"key": @"external_overscan_mode",
               @"hasDetail": @YES,
               @"icon": @"arrow.up.left.and.arrow.down.right",
               @"type": self.typePickField,
-              @"pickKeys": @[@"scale", @"inset", @"none"],
+              @"pickKeys": @[@"none", @"scale", @"inset"],
               @"pickList": @[
+                  localize(@"preference.title.external_overscan-none", nil),
                   localize(@"preference.title.external_overscan-scale", nil),
-                  localize(@"preference.title.external_overscan-inset", nil),
-                  localize(@"preference.title.external_overscan-none", nil)
+                  localize(@"preference.title.external_overscan-inset", nil)
               ],
               @"valueTitle": ^NSString *(NSString *key) {
                   return localize([NSString stringWithFormat:@"preference.title.external_overscan-%@", key], nil);

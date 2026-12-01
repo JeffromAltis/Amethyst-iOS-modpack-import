@@ -45,14 +45,21 @@ CGPoint lastVirtualMousePoint;
 
 - (void)switchToExternalDisplay;
 - (void)switchToInternalDisplay;
-// Applies the chosen output mode (video.external_mode) and overscan (video.external_overscan) to the external screen
+// Applies the chosen output mode (video.external_mode) and overscan (video.external_overscan_mode) to the external screen
 - (void)applyExternalDisplaySettings;
 - (void)updateDisplayPlacement;
+- (void)updateExternalCursor;
+- (void)updateExternalCursorSize;
 
 @end
 
 // The connected external display's screen, or nil
 UIScreen *AMExternalScreen(void);
+// Refresh rates for the external screen's current size, as @[keys, titles]; keys are "auto" and the rate in Hz
+NSArray<NSArray<NSString *> *> *AMExternalRefreshChoices(void);
+NSString *AMExternalRefreshTitle(NSString *key);
+void AMRestoreExternalRefreshRate(void);
+NSInteger AMScreenRefreshRate(UIScreen *screen);
 // Output modes of the external screen as @[keys, titles]; keys are "auto" and "<width>x<height>" in pixels
 NSArray<NSArray<NSString *> *> *AMExternalDisplayModeChoices(void);
 NSString *AMExternalDisplayModeTitle(NSString *key);

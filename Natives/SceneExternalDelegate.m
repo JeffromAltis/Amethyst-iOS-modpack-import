@@ -29,7 +29,10 @@ extern UIWindow *externalWindow;
     if (SurfaceViewController.isRunning) {
         SurfaceViewController *vc = (id)UIWindow.mainWindow.rootViewController;
         [vc updateDisplayPlacement];
-        if (vc.isOnExternalDisplay) [vc updateSavedResolution];
+        if (vc.isOnExternalDisplay) {
+            [vc updateSavedResolution];
+            [vc updateExternalCursorSize];
+        }
     }
 }
 
