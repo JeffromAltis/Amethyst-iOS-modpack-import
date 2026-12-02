@@ -75,7 +75,11 @@ public class PojavLauncher {
             disableForgeSplash(new File(Tools.DIR_GAME_PROFILE, "config/splash.properties"));
         }
 
-        System.setProperty("org.lwjgl.vulkan.libname", "libMoltenVK.dylib");
+        // JavaLauncher.m passes the full path (MoltenVK, or the MetalFX test upscaler in front of it); keep it
+        if (System.getProperty("org.lwjgl.vulkan.libname") == null) {
+            System.setProperty("org.lwjgl.vulkan.libname", "libMoltenVK.dylib");
+        }
+        System.out.println("Vulkan library: " + System.getProperty("org.lwjgl.vulkan.libname"));
 
         MinecraftAccount account = MinecraftAccount.load(args[0]);
         // Forge/NeoForge set up by the launcher finish installing here, before their files are needed

@@ -16,6 +16,7 @@ void AmethystReclaimMouse(void); // SurfaceViewController.m
 #import "GameSurfaceView.h"
 #import "SurfaceViewController.h"
 #import "utils.h"
+#import "LauncherPreferences.h"
 
 // the [SDL3 TRACE] / [SDL3 EMBED] chatter is off by default, AMETHYST_SDL_TRACE=1 in the custom env vars brings it back
 static BOOL AMTraceOn(void) {
@@ -497,7 +498,8 @@ void AmethystSDL3Prepare(void) {
 
     NSString *moltenVK =
         [NSBundle.mainBundle.bundlePath
-            stringByAppendingPathComponent:@"Frameworks/libMoltenVK.dylib"];
+            stringByAppendingPathComponent:getPrefBool(@"video.metalfx_upscale") ?
+                @"Frameworks/libAmethystVkUpscale.dylib" : @"Frameworks/libMoltenVK.dylib"];
 
     if ([[NSFileManager defaultManager] fileExistsAtPath:moltenVK]) {
         setenv("SDL_VULKAN_LIBRARY", moltenVK.UTF8String, 1);

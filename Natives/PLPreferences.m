@@ -27,6 +27,7 @@
             @"external_mode": @"auto",
             @"external_refresh": @"auto",
             @"external_overscan_mode": @"none",
+            @"metalfx_upscale": @NO,
             @"silence_other_audio": @NO,
             @"silence_with_switch": @NO,
             @"allow_microphone": @NO

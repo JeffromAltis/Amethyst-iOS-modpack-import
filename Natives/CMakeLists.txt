@@ -86,6 +86,20 @@ target_link_libraries(AFNetworking
   "-framework UIKit"
 )
 
+# MetalFX spatial upscaler (whole frame), loaded in place of libMoltenVK.dylib (pref video.metalfx_upscale)
+add_library(AmethystVkUpscale SHARED
+  vk_upscale/AmethystVkUpscale.m
+)
+target_link_libraries(AmethystVkUpscale
+  "-framework Foundation"
+  "-framework Metal"
+  "-weak_framework MetalFX"
+  "-framework QuartzCore"
+  "-framework UIKit"
+  "-framework CoreGraphics"
+  "-framework ImageIO"
+)
+
 # MinecraftAccount JNI
 add_library(AmethystAccountJNI SHARED
   authenticator/MinecraftAccountJNI.m

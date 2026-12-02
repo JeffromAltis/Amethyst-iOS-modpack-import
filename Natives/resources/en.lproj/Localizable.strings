@@ -208,6 +208,8 @@
 "preference.detail.fullscreen_airplay" = "Allows presenting fullscreen game window on the external display rather than mirroring everything on screen.";
 "preference.title.resolution_external" = "External display resolution (%)";
 "preference.detail.resolution_external" = "Game resolution while it is shown on an external display (Fullscreen AirPlay). The iPad screen keeps its own Resolution setting.";
+"preference.title.metalfx_upscale" = "MetalFX upscaling";
+"preference.detail.metalfx_upscale" = "Vulkan only. Upscales the whole picture (including the HUD and text) from the Resolution setting to the screen's full resolution with Apple's MetalFX instead of plain stretching. Must be on when the game starts; while it runs, F8 on a keyboard (or this switch) flips between MetalFX and plain stretching.";
 "preference.title.external_mode" = "External display mode";
 "preference.detail.external_mode" = "Output resolution sent to the external display. Connect a display to choose.";
 "preference.title.external_mode-auto" = "Automatic";

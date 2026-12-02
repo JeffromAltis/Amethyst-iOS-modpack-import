@@ -409,7 +409,10 @@ int launchJVM(NSString *username, id launchTarget, int width, int height, int mi
     margv[++margc] = [NSString stringWithFormat:@"-Dorg.lwjgl.spvc.libname=%@/libspirv-cross.dylib", frameworksPath].UTF8String;
     margv[++margc] = [NSString stringWithFormat:@"-Dorg.lwjgl.shaderc.libname=%@/libshaderc.dylib", nativePath].UTF8String;
     // LWJGL's VK class would look for libvulkan; on iOS Vulkan is MoltenVK
-    margv[++margc] = [NSString stringWithFormat:@"-Dorg.lwjgl.vulkan.libname=%@/libMoltenVK.dylib", frameworksPath].UTF8String;
+    // MetalFX upscaling setting: a pass-through library in front of MoltenVK (Natives/vk_upscale)
+    NSString *vulkanLib = getPrefBool(@"video.metalfx_upscale") ? @"libAmethystVkUpscale.dylib" : @"libMoltenVK.dylib";
+    margv[++margc] = [NSString stringWithFormat:@"-Dorg.lwjgl.vulkan.libname=%@/%@", frameworksPath, vulkanLib].UTF8String;
+    NSLog(@"[JavaLauncher] Vulkan library: %@", vulkanLib);
 
     NSString *librariesPath = [NSString stringWithFormat:@"%@/libs", NSBundle.mainBundle.bundlePath];
     margv[++margc] = [NSString stringWithFormat:@"-javaagent:%@/patchjna_agent.jar=", librariesPath].UTF8String;

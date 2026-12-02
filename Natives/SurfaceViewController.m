@@ -812,6 +812,19 @@ void AmethystReclaimKeyboard(void) {
     GCKeyboard *keyboard = GCKeyboard.coalescedKeyboard;
     if (keyboard == nil) return;
     keyboard.keyboardInput.keyChangedHandler = ^(GCKeyboardInput *input, GCControllerButtonInput *key, GCKeyCode keyCode, BOOL pressed) {
+        // F8: MetalFX upscaling setting, switch between MetalFX and plain stretching while the game runs.
+        // Only the running game changes; the saved setting (which decides whether the upscaler loads) stays.
+        if (pressed && keyCode == GCKeyCodeF8 && getPrefBool(@"video.metalfx_upscale")) {
+            static BOOL upscalerOff;
+            upscalerOff = !upscalerOff;
+            BOOL on = !upscalerOff;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                NSLog(@"KeyboardInput: F8 -> MetalFX %s", on ? "on" : "off");
+                [NSNotificationCenter.defaultCenter postNotificationName:@"AmethystUpscalerChanged" object:nil
+                                                                userInfo:@{@"enabled": @(on)}];
+            });
+            return;
+        }
         if (!pressed || keyCode != GCKeyCodeGraveAccentAndTilde) return;
         if (![input buttonForKeyCode:GCKeyCodeLeftControl].pressed && ![input buttonForKeyCode:GCKeyCodeRightControl].pressed) return;
         dispatch_async(dispatch_get_main_queue(), ^{

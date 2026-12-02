@@ -281,6 +281,16 @@
                   return localize([NSString stringWithFormat:@"preference.title.external_overscan-%@", key], nil);
               }
             },
+            @{@"key": @"metalfx_upscale",
+              @"hasDetail": @YES,
+              @"icon": @"wand.and.stars",
+              @"type": self.typeSwitch,
+              @"action": ^(BOOL enabled){
+                  // Takes effect at once if the game was launched with it on (the upscaler is loaded)
+                  [NSNotificationCenter.defaultCenter postNotificationName:@"AmethystUpscalerChanged" object:nil
+                                                                  userInfo:@{@"enabled": @(enabled)}];
+              }
+            },
             @{@"key": @"silence_other_audio",
               @"hasDetail": @YES,
               @"icon": @"speaker.slash",
